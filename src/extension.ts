@@ -17,6 +17,7 @@ import GenericInputMethodAPI from "./generic-input-method/api";
 import { CommandType } from "./latex_syntax";
 import CaTeXInputMethod from "./catex_input_method";
 import { LaTeXExpander } from "./latex_expander";
+import { DollarAutoCloser } from "./auto_close_dollar";
 import {
   parseJSON,
   uniquifyRightBiased,
@@ -132,6 +133,8 @@ export async function activate(context: ExtensionContext) {
   register_completer("environment", CommandType.Environment);
   register_completer("maketitle", CommandType.Maketitle);
   register_completer("large", CommandType.Large);
+
+  context.subscriptions.push(new DollarAutoCloser());
 }
 
 // this method is called when your extension is deactivated

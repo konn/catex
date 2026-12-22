@@ -69,6 +69,12 @@
       {
         "title": "CaTeX completion configuration",
         "properties": {
+          "catex.autoCloseDollar": {
+            "title": "Auto-close Dollar Sign",
+            "type": "boolean",
+            "default": true,
+            "description": "Automatically insert a matching closing `$` when typing `$` in LaTeX (supports upgrading `$|$` to `$$|$$` and skipping over closing `$`)."
+          },
           "catex.image-completion": {
             "title": "Image Completion Settings",
             "type": "object",
@@ -413,7 +419,8 @@
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src",
     "test:unit": "npm run compile && mocha --ui tdd \"out/test/unit/**/*.test.js\"",
-    "test": "node ./out/test/runTest.js"
+    "test": "node ./out/test/runTest.js",
+    "package": "npx --yes @vscode/vsce package --no-dependencies"
   },
   "extensionDependencies": [
     "mr-konn.generic-input-method",
