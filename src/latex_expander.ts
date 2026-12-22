@@ -39,7 +39,7 @@ export class LaTeXInputMethodItem implements InputMethodItem {
    */
   public toSnippet(sel: EscapedString = new EscapedString("")): SnippetString {
     let selection = sel.value;
-    let rendered = "";
+    let rendered: string;
     let tabSize = 1;
     const editor = window.activeTextEditor;
     if (editor) {
@@ -51,7 +51,7 @@ export class LaTeXInputMethodItem implements InputMethodItem {
       .fill(" ")
       .join("");
     if (this.type === CommandType.Environment) {
-      let args = renderArgs("", this.args || [])[0].value;
+      const args = renderArgs("", this.args || [])[0].value;
       if (selection) {
         rendered = [
           `\\begin{${this.body}}${args}`,
@@ -66,8 +66,8 @@ export class LaTeXInputMethodItem implements InputMethodItem {
         ].join("\n");
       }
     } else if (this.type === CommandType.Large) {
-      let [snip, stop] = renderArgs("", this.args || []);
-      let args = snip.value;
+      const [snip, stop] = renderArgs("", this.args || []);
+      const args = snip.value;
       if (selection) {
         rendered = `{\\${this.body}${args} ${this.contentPrefix}${selection}}`;
       } else {
@@ -79,7 +79,7 @@ export class LaTeXInputMethodItem implements InputMethodItem {
       if (selection) {
         selection = `${this.contentPrefix}${selection}`;
       }
-      let args = renderArgs(selection, this.args || [])[0].value;
+      const args = renderArgs(selection, this.args || [])[0].value;
       if (!this.args || this.args.length === 0) {
         if (selection.length === 0) {
           rendered = `\\${this.body}{$1}`;
@@ -92,7 +92,7 @@ export class LaTeXInputMethodItem implements InputMethodItem {
     } else if (this.type === CommandType.Text) {
       rendered = this.body;
     } else {
-      let args = renderArgs(selection, this.args || [])[0].value;
+      const args = renderArgs(selection, this.args || [])[0].value;
 
       rendered = `\\${this.body}${args}`;
     }
@@ -104,9 +104,9 @@ export function renderArgs(
   selection: string,
   specs: ArgSpec[]
 ): [SnippetString, number] {
-  let rendered = new SnippetString();
+  const rendered = new SnippetString();
   let i = 0;
-  let selRemains: boolean = selection.length > 0;
+  const selRemains: boolean = selection.length > 0;
   const bodyIdx = specs.some(i => i.body || false)
     ? null
     : specs.findIndex(i => i.kind === ArgKind.Fixed);
@@ -116,7 +116,7 @@ export function renderArgs(
       rendered.appendText(`{${selection}}`);
     } else {
       const mk = (inner: SnippetString) => {
-        let cands = value.candidates;
+        const cands = value.candidates;
         if (cands) {
           i += 1;
           inner.value += `${prefix}\${${i}|`;

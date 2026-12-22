@@ -19,7 +19,7 @@ export function uniquifyRightBiased<T, S>(
   const result: T[] = [];
 
   while (els.length > 0) {
-    let i: T | S | undefined = els.pop();
+    const i: T | S | undefined = els.pop();
     if (i) {
       if (isAlias(i)) {
         const unfolded = unfold(i);

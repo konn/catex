@@ -2,10 +2,10 @@
   "name": "catex",
   "displayName": "CaTeX",
   "description": "YaTeX-like completions for LaTeX, based on Generic Input Method extension",
-  "version": "0.0.12",
+  "version": "0.1.0",
   "publisher": "mr-konn",
   "engines": {
-    "vscode": "^1.66.0"
+    "vscode": "^1.85.0"
   },
   "repository": {
     "type": "git",
@@ -30,7 +30,7 @@
   "contributes": {
     "commands": [
       {
-        "command": "extension.generic-input-method.complete.catex.section",
+        "command": "extension.complete.catex.section",
         "category": "CaTeX",
         "title": "LaTeX \\section{..}-like completion"
       },
@@ -81,6 +81,10 @@
               "triggers": [
                 ";"
               ],
+              "context": {
+                "skipInComments": true,
+                "skipAfterEscape": true
+              },
               "dictionary": "defaults/images.json",
               "renderMode": "latex"
             },
@@ -89,6 +93,16 @@
               "name": {
                 "type": "string",
                 "description": "Input Method Name"
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true,
+                "description": "Whether this input method is enabled"
+              },
+              "autoTrigger": {
+                "type": "boolean",
+                "default": true,
+                "description": "Whether typing a trigger character automatically starts abbreviation tracking"
               },
               "languages": {
                 "type": "array",
@@ -102,6 +116,32 @@
                 "description": "Trigger characters to invoke the Input Method",
                 "items": {
                   "type": "string"
+                }
+              },
+              "context": {
+                "type": "object",
+                "description": "Context guards controlling where automatic triggering is active",
+                "properties": {
+                  "skipInCode": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "skipInMath": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "onlyInMath": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "skipInComments": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "skipAfterEscape": {
+                    "type": "boolean",
+                    "default": true
+                  }
                 }
               },
               "dictionary": {
@@ -143,12 +183,12 @@
                                 "string",
                                 "snippet"
                               ]
-                            },
-                            "required": [
-                              "label",
-                              "body"
-                            ]
-                          }
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "body"
+                          ]
                         }
                       ]
                     }
@@ -169,6 +209,10 @@
               "triggers": [
                 ":"
               ],
+              "context": {
+                "skipInComments": true,
+                "skipAfterEscape": true
+              },
               "dictionary": "$GIM/defaults/greeks.json",
               "renderMode": "latex"
             },
@@ -177,7 +221,7 @@
             }
           },
           "catex.font-completion": {
-            "title": "Image Completion Settings",
+            "title": "Font Completion Settings",
             "type": "object",
             "description": "Input Method for font-completion settings",
             "default": {
@@ -188,6 +232,10 @@
               "triggers": [
                 "@"
               ],
+              "context": {
+                "skipInComments": true,
+                "skipAfterEscape": true
+              },
               "dictionary": "defaults/fonts.json",
               "renderMode": "latex"
             },
@@ -269,16 +317,14 @@
                                 ]
                               }
                             ]
-                          },
-                          "optional": true
+                          }
                         },
                         "body": {
                           "type": "boolean",
                           "default": false
                         },
                         "placeholder": {
-                          "type": "string",
-                          "optional": true
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -365,36 +411,29 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "pretest": "npm run compile && npm run lint",
-    "lint": "eslint src --ext ts",
+    "lint": "eslint src",
+    "test:unit": "npm run compile && mocha --ui tdd \"out/test/unit/**/*.test.js\"",
     "test": "node ./out/test/runTest.js"
   },
   "extensionDependencies": [
     "mr-konn.generic-input-method",
     "torn4dom4n.latex-support"
   ],
-  "dependencies": {
-    "event-stream": ">= 3.3.4",
-    "tar": ">= 4.4.18",
-    "querystringify": "~>2.0.0",
-    "braces": ">=2.3.1",
-    "js-yaml": ">=3.13.1",
-    "fstream": ">=1.0.12",
-    "minimist": ">=1.2.6"
-  },
   "devDependencies": {
-    "@types/glob": "^7.2.0",
-    "@types/mocha": "^9.1.0",
-    "@types/node": "14.x",
-    "@types/vscode": "^1.66.0",
-    "@typescript-eslint/eslint-plugin": "^5.20.0",
-    "@typescript-eslint/parser": "^5.20.0",
-    "@vscode/test-electron": "^2.1.3",
-    "eslint": "^8.14.0",
-    "eslint-config-prettier": "^8.5.0",
-    "eslint-plugin-prettier": "^4.0.0",
-    "glob": "^7.2.0",
-    "mocha": "^9.2.2",
-    "prettier": "^2.6.2",
-    "typescript": "^4.5.5"
+    "@eslint/js": "^10.0.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "^4.0.0",
+    "eslint": "^10.0.0",
+    "eslint-config-prettier": "^10.0.1",
+    "mocha": "^12.0.0",
+    "prettier": "^3.5.0",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.50.0"
+  },
+  "overrides": {
+    "glob": ">=14.0.6",
+    "minimatch": ">=11.0.8"
   }
 }

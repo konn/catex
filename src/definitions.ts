@@ -2,8 +2,7 @@
 import { ArgSpec, ArgKind, CommandType, LaTeXScope } from "./latex_syntax";
 import { ExtensionContext } from "vscode";
 import { LaTeXInputMethodItemConfig } from "./latex_expander";
-import { parseJSON, uniquifyRightBiased } from "./utils";
-import { isString } from "util";
+import { parseJSON, uniquifyRightBiased, isString } from "./utils";
 
 export interface IncludeDirective {
   include: string;

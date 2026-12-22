@@ -56,7 +56,7 @@ export default class CaTeXInputMethod implements InputMethodConf {
     while (typeof conf.dictionary === "string") {
       conf.dictionary = parseJSON(context, conf.dictionary);
     }
-    let dicSeed = <(string | LaTeXInputMethodItemConfig)[]>conf.dictionary;
+    const dicSeed = <(string | LaTeXInputMethodItemConfig)[]>conf.dictionary;
     this.dictionary = expandDictionary(context, dicSeed);
 
     this.renderMode = LaTeXExpander;
@@ -120,6 +120,9 @@ export default class CaTeXInputMethod implements InputMethodConf {
       });
       quickPick.onDidAccept(() => {
         const item = quickPick.selectedItems[0];
+        if (!item) {
+          return;
+        }
         if (isRegisterer(item)) {
           item.registerCompletion(im, editor, selection);
         } else {
@@ -167,10 +170,10 @@ export class RegistererItem implements RenderableQuickPickItem {
     selection?: EscapedString
   ) {
     const conf: WorkspaceConfiguration = workspace.getConfiguration();
-    const re = /^(\{[^\{\}\[\]]*?\}|\[[^\{\}\[\]]*?\])*$/;
+    const re = /^(\{[^{}[\]]*?\}|\[[^{}[\]]*?\])*$/;
     const noArgs =
       this.commandKind === CommandType.Maketitle || this.commandKind === CommandType.Text;
-    const specStr: String | undefined = noArgs
+    const specStr: string | undefined = noArgs
       ? undefined
       : await window.showInputBox({
           prompt: "Enter argument spec (start with `!` for possible body):",
@@ -190,7 +193,7 @@ export class RegistererItem implements RenderableQuickPickItem {
         if (!noArgs && (<string>specStr).length > 0) {
           args = [];
           let match: RegExpExecArray | null;
-          const itemRe = /\{[^\{\}\[\]]*?\}|\[[^\{\}\[\]]*?\]/g;
+          const itemRe = /\{[^{}[\]]*?\}|\[[^{}[\]]*?\]/g;
 
           while ((match = itemRe.exec(specStr))) {
             const mbody = match[0].slice(1, match[0].length - 1);
@@ -214,7 +217,7 @@ export class RegistererItem implements RenderableQuickPickItem {
           args = [{ kind: ArgKind.Fixed }];
         }
       }
-      let itemConf = {
+      const itemConf = {
         label: this.label,
         body: this.label,
         filterText: this.label,
@@ -226,6 +229,7 @@ export class RegistererItem implements RenderableQuickPickItem {
       const DICTIONARY_NAME = `catex.${this.dictionary}.dictionary`;
       const item = new LaTeXInputMethodItem(itemConf);
       (<LaTeXInputMethodItem[]>im.dictionary).push(item);
+      im.rebuildTrie?.();
       await editor.insertSnippet(item.toSnippet(selection));
 
       const itemDef: Command =
@@ -260,11 +264,7 @@ export class RegistererItem implements RenderableQuickPickItem {
             break;
         }
       }
-      let dic: CommandDictionary = [];
-      if (curDic instanceof Array) {
-        dic = curDic.concat([itemDef]);
-      }
-      dic = appendToDictionary(curDic, itemDef);
+      const dic: CommandDictionary = appendToDictionary(curDic, itemDef);
       await conf.update(DICTIONARY_NAME, dic, this.confTarget);
 
       if (curConf && curConf.workspaceFolderValue) {

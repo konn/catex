@@ -53,26 +53,39 @@ export async function activate(context: ExtensionContext) {
     const DICT_NAME = `${dict}-completion`;
     const defaultDicPath =
       dict === "greek" ? `$GIM/defaults/greeks.json` : `defaults/${dict}s.json`;
-    let dic: InputMethodConf = conf.get(`${DICT_NAME}`, {
+    const rawDic: InputMethodConf = conf.get(`${DICT_NAME}`, {
       languages: ["latex"],
       name: `CaTeX ${dict.charAt(0).toUpperCase()}${dict.slice(1)} Completion`,
       commandName: `catex.${dict}`,
       triggers: [prefix],
+      context: {
+        skipInComments: true,
+        skipAfterEscape: true
+      },
       dictionary: defaultDicPath,
       renderMode: LaTeXExpander
     });
+    const dic: InputMethodConf = {
+      ...rawDic,
+      commandName: rawDic.commandName ?? `catex.${dict}`,
+      context: {
+        skipInComments: true,
+        skipAfterEscape: true,
+        ...(rawDic.context ?? {})
+      }
+    };
 
     dic.configurationName = `catex.${dict}-completion`;
     dic.onDidChangeConfiguration = (
       config: InputMethodConf
     ): InputMethodItemConfig[] => {
-      console.log("Change, change, changed!");
-      let dic: string | (string | InputMethodItemConfig)[] = config.dictionary;
-      while (typeof dic === "string") {
-        dic = parseJSON(context, dic);
+      let dictSource: string | (string | InputMethodItemConfig)[] =
+        config.dictionary;
+      while (typeof dictSource === "string") {
+        dictSource = parseJSON(context, dictSource);
       }
       return uniquifyRightBiased<InputMethodItemConfig, string>(
-        dic,
+        dictSource,
         isString,
         s => s.label,
         (path: string) => parseJSON(context, path)
@@ -97,7 +110,7 @@ export async function activate(context: ExtensionContext) {
   register_input_method("font", "@");
 
   function register_completer(dict: string, type: CommandType) {
-    let name = `${dict.charAt(0).toUpperCase()}${dict.slice(1)}`;
+    const name = `${dict.charAt(0).toUpperCase()}${dict.slice(1)}`;
     const dictName = `${dict}.dictionary`;
     const items: CommandDictionary = conf.get(dictName, {
       include: `defaults/${dict}s.json`
