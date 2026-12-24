@@ -1,8 +1,8 @@
 # Change Log
 
-## [Unreleased]
+## [0.2.0] - 2026-12-24
 
-Requires the next release of Generic Input Method (`registerScopeProvider`).
+Requires Generic Input Method 0.2.0 or later.
 
 ### Changed
 
