@@ -252,7 +252,7 @@
                 ";"
               ],
               "context": {
-                "skipInComments": true,
+                "onlyIn": ["math"],
                 "skipAfterEscape": true
               },
               "dictionary": "defaults/images.json",
@@ -292,21 +292,19 @@
                 "type": "object",
                 "description": "Context guards controlling where automatic triggering is active",
                 "properties": {
-                  "skipInCode": {
-                    "type": "boolean",
-                    "default": true
+                  "onlyIn": {
+                    "type": "array",
+                    "items": {
+                      "enum": ["math", "text", "key", "verbatim", "comment"]
+                    },
+                    "description": "Only auto-trigger inside at least one of these scopes ('key' is the argument of \\label, \\ref, \\cite etc.)"
                   },
-                  "skipInMath": {
-                    "type": "boolean",
-                    "default": false
-                  },
-                  "onlyInMath": {
-                    "type": "boolean",
-                    "default": false
-                  },
-                  "skipInComments": {
-                    "type": "boolean",
-                    "default": true
+                  "notIn": {
+                    "type": "array",
+                    "items": {
+                      "enum": ["math", "text", "key", "verbatim", "comment"]
+                    },
+                    "description": "Never auto-trigger inside any of these scopes"
                   },
                   "skipAfterEscape": {
                     "type": "boolean",
@@ -384,7 +382,7 @@
                 ":"
               ],
               "context": {
-                "skipInComments": true,
+                "onlyIn": ["math"],
                 "skipAfterEscape": true
               },
               "dictionary": "$GIM/defaults/greeks.json",
@@ -411,7 +409,7 @@
                 "@"
               ],
               "context": {
-                "skipInComments": true,
+                "onlyIn": ["math"],
                 "skipAfterEscape": true
               },
               "dictionary": "defaults/fonts.json",

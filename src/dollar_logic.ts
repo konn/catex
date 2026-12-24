@@ -1,7 +1,11 @@
 export type DollarAction =
   | { kind: "none" }
-  | { kind: "insertClosingDollar"; insertOffset: number }
-  | { kind: "skipOverClosingDollar"; deleteStart: number; deleteEnd: number };
+  /** Insert `text` right after the cursor, leaving the cursor in place */
+  | { kind: "insertAfterCursor"; text: string }
+  /** Delete `length` characters right after the cursor */
+  | { kind: "deleteAfterCursor"; length: number };
+
+const NONE: DollarAction = { kind: "none" };
 
 function isEscaped(text: string, offset: number): boolean {
   let backslashes = 0;
@@ -58,10 +62,35 @@ function isInsideDollarMath(text: string, offset: number): boolean {
   return inSingle || inDouble;
 }
 
+/** Whether the `$` right before `offset` opens a math span that is still empty. */
+function followsLoneOpeningDollar(text: string, offset: number): boolean {
+  return (
+    offset > 0 &&
+    text[offset - 1] === "$" &&
+    !isEscaped(text, offset - 1) &&
+    !isInsideDollarMath(text, offset - 1)
+  );
+}
+
 /**
- * Pure decision function for smart `$` auto-closing in LaTeX.
+ * Whether a change is one VS Code produces when the user types `$`: a plain
+ * insertion (`$`), an auto-closed pair (`$$`), or typing over an auto-closed `$`.
+ */
+export function isDollarChange(
+  rangeLength: number,
+  insertedText: string
+): boolean {
+  return (
+    (rangeLength === 0 && (insertedText === "$" || insertedText === "$$")) ||
+    (rangeLength === 1 && insertedText === "$")
+  );
+}
+
+/**
+ * Decides what is left to do after VS Code handled a typed `$`.
  *
- * `postText` is the document text AFTER the user typed `$` at `changeOffset`.
+ * `postText` is the document text AFTER the change at `changeOffset`; the cursor
+ * is at `changeOffset + 1` in all cases.
  */
 export function decideDollarAction(
   postText: string,
@@ -69,46 +98,45 @@ export function decideDollarAction(
   rangeLength: number,
   insertedText: string
 ): DollarAction {
-  if (rangeLength !== 0 || insertedText !== "$") {
-    return { kind: "none" };
+  if (!isDollarChange(rangeLength, insertedText)) {
+    return NONE;
   }
 
-  if (
-    isEscaped(postText, changeOffset) ||
-    isInLatexComment(postText, changeOffset)
-  ) {
-    return { kind: "none" };
+  const typedOver = rangeLength === 1;
+  const autoClosed = insertedText === "$$";
+
+  if (isInLatexComment(postText, changeOffset)) {
+    return autoClosed ? { kind: "deleteAfterCursor", length: 1 } : NONE;
   }
-
-  const charBefore = changeOffset > 0 ? postText[changeOffset - 1] : "";
-  const charAfter = postText[changeOffset + 1] ?? "";
-
-  // Case 1: User had `$|$` (empty inline math) and typed `$` again -> upgrade to `$$|$$`
-  if (
-    charBefore === "$" &&
-    charAfter === "$" &&
-    !isEscaped(postText, changeOffset - 1)
-  ) {
-    const beforePair = postText.slice(0, changeOffset - 1);
-    if (!isInsideDollarMath(beforePair, beforePair.length)) {
-      return { kind: "insertClosingDollar", insertOffset: changeOffset + 1 };
+  if (isEscaped(postText, changeOffset)) {
+    if (autoClosed) {
+      return { kind: "deleteAfterCursor", length: 1 };
     }
+    // `$x\|$` -> `$x\$|`: the closing `$` was consumed by the escape, restore it
+    return typedOver ? { kind: "insertAfterCursor", text: "$" } : NONE;
   }
 
-  // Case 2: User had `$x|$` (cursor right before closing `$`) and typed `$` -> skip over
-  if (charAfter === "$" && isInsideDollarMath(postText, changeOffset)) {
-    return {
-      kind: "skipOverClosingDollar",
-      deleteStart: changeOffset + 1,
-      deleteEnd: changeOffset + 2
-    };
+  const charAfter = postText[changeOffset + insertedText.length] ?? "";
+  const upgradesToDisplay = followsLoneOpeningDollar(postText, changeOffset);
+
+  if (typedOver) {
+    // `$|$` -> `$$|`
+    return upgradesToDisplay && charAfter !== "$"
+      ? { kind: "insertAfterCursor", text: "$$" }
+      : NONE;
   }
 
-  // Case 3: Cursor was already inside unclosed `$...$` -> user is closing it
+  // `$|$` -> `$$|$` or `$$|$$`
+  if (upgradesToDisplay && charAfter === "$") {
+    return autoClosed ? NONE : { kind: "insertAfterCursor", text: "$" };
+  }
+
   if (isInsideDollarMath(postText, changeOffset)) {
-    return { kind: "none" };
+    // The typed `$` closes the span, so drop the auto-closed `$` and any
+    // existing closing `$` it was typed in front of.
+    const length = (autoClosed ? 1 : 0) + (charAfter === "$" ? 1 : 0);
+    return length > 0 ? { kind: "deleteAfterCursor", length } : NONE;
   }
 
-  // Case 4: Opening a new `$...$` math span -> insert matching closing `$`
-  return { kind: "insertClosingDollar", insertOffset: changeOffset + 1 };
+  return autoClosed ? NONE : { kind: "insertAfterCursor", text: "$" };
 }

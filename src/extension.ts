@@ -12,10 +12,12 @@ import {
 } from "vscode";
 import { CommandDictionary, cmdDicToLaTeXItemConfs } from "./definitions";
 import {
+  ContextGuardConfig,
   InputMethodConf,
   InputMethodItemConfig
 } from "./generic-input-method/input_method";
 import GenericInputMethodAPI from "./generic-input-method/api";
+import { latexScopeAt } from "./latex_scope";
 import { CommandType } from "./latex_syntax";
 import CaTeXInputMethod from "./catex_input_method";
 import { LaTeXExpander } from "./latex_expander";
@@ -66,6 +68,15 @@ export async function activate(context: ExtensionContext) {
   const api: GenericInputMethodAPI = await gim.activate();
   const conf: WorkspaceConfiguration = workspace.getConfiguration("catex");
   api.registerExpander("latex", LaTeXExpander);
+  context.subscriptions.push(
+    api.registerScopeProvider(LATEX_LANGUAGES, (text, offset) => [
+      latexScopeAt(text, offset)
+    ])
+  );
+  const defaultContext: ContextGuardConfig = {
+    onlyIn: ["math"],
+    skipAfterEscape: true
+  };
   function register_input_method(dict: string, prefix: string) {
     const DICT_NAME = `${dict}-completion`;
     const defaultDicPath =
@@ -75,21 +86,14 @@ export async function activate(context: ExtensionContext) {
       name: `CaTeX ${dict.charAt(0).toUpperCase()}${dict.slice(1)} Completion`,
       commandName: `catex.${dict}`,
       triggers: [prefix],
-      context: {
-        skipInComments: true,
-        skipAfterEscape: true
-      },
+      context: defaultContext,
       dictionary: defaultDicPath,
       renderMode: LaTeXExpander
     });
     const dic: InputMethodConf = {
       ...rawDic,
       commandName: rawDic.commandName ?? `catex.${dict}`,
-      context: {
-        skipInComments: true,
-        skipAfterEscape: true,
-        ...(rawDic.context ?? {})
-      }
+      context: { ...defaultContext, ...rawDic.context }
     };
 
     dic.configurationName = `catex.${dict}-completion`;
@@ -151,7 +155,7 @@ export async function activate(context: ExtensionContext) {
   register_completer("large", CommandType.Large);
 
   context.subscriptions.push(
-    new DollarAutoCloser(),
+    new DollarAutoCloser(LATEX_LANGUAGES),
     commands.registerTextEditorCommand(
       "extension.catex.ref",
       (editor, _edit, commandName?: string) => {

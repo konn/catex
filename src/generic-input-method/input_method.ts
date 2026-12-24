@@ -5,11 +5,11 @@ import {
   TextEditor
 } from "vscode";
 
+export type ScopeProvider = (text: string, offset: number) => Iterable<string>;
+
 export interface ContextGuardConfig {
-  skipInCode?: boolean;
-  skipInMath?: boolean;
-  onlyInMath?: boolean;
-  skipInComments?: boolean;
+  onlyIn?: string[];
+  notIn?: string[];
   skipAfterEscape?: boolean;
 }
 

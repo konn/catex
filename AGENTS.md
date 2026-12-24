@@ -20,6 +20,8 @@ It provides:
 - `src/extension.ts`: Activates `mr-konn.generic-input-method`, registers the `"latex"` expander (`LaTeXExpander`), and registers the trigger-based IMs (`greek`, `image`, `font`) and QuickPick completers (`section`, `environment`, `maketitle`, `large`).
 - `src/catex_input_method.ts`: `CaTeXInputMethod` and `RegistererItem` — custom QuickPick UI that lets users register unknown LaTeX commands/environments with argument specs directly into Global/Workspace/WorkspaceFolder settings.
 - `src/latex_expander.ts`: `LaTeXExpander`, `LaTeXInputMethodItem`, and `renderArgs` — converts LaTeX command definitions into VS Code `SnippetString`s with placeholders, choices, and selection wrapping.
+- `src/latex_scope.ts`: Pure scanner for the innermost LaTeX scope (`math`, `text`, `key`, `verbatim`, `comment`), registered as `generic-input-method`'s scope provider for LaTeX.
+- `src/auto_close_dollar.ts`: `$` auto-closing. Registers `$` as a VS Code auto-closing pair, so that it is handled synchronously with the keystroke, and fixes up the remaining cases with edits that never move the cursor. `src/dollar_logic.ts` holds the pure decision logic, `src/auto_closing_pairs.ts` collects the pairs contributed by other extensions (`setLanguageConfiguration` replaces the whole list).
 - `src/definitions.ts`: Dictionary parsing, `$GIM/` and relative path expansion, right-biased deduplication, and command preview formatting.
 - `src/latex_syntax.ts`: Enums and types (`ArgKind`, `ArgSpec`, `CommandType`, `LaTeXScope`).
 - `src/escaped_string.ts`: Escapes `\`, `$`, `}` for safe insertion into `SnippetString`.
@@ -44,5 +46,5 @@ npm audit              # Check for dependency vulnerabilities
 - **No runtime npm dependencies** unless genuinely imported by `src/`.
 - **Do not use deprecated Node APIs** such as `util.isString` (use `isString` from `./utils` or `typeof x === "string"`).
 - **Command IDs**: `generic-input-method` registers QuickPick commands as `extension.complete.<commandName>`, so `package.json` command declarations and keybindings must match `extension.complete.catex.<dict>`.
-- **Scope awareness**: CaTeX trigger-based IMs (`;`, `:`, `@`) skip LaTeX comments (`% ...`) and escaped triggers (`\;`, `\:`, `\@`) by default via `generic-input-method`'s context guard.
+- **Scope awareness**: CaTeX trigger-based IMs (`;`, `:`, `@`) are only triggered in math (`context.onlyIn: ["math"]`) and skip escaped triggers (`\;`, `\:`, `\@`) by default.
 - **Keep `src/generic-input-method/` in sync** whenever `../vscode-generic-input-method/src/api.ts` or `input_method.ts` types change.

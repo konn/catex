@@ -1,5 +1,18 @@
 # Change Log
 
+## [Unreleased]
+
+Requires the next release of Generic Input Method (`registerScopeProvider`).
+
+### Changed
+
+- Greek (`:`), image (`;`) and font (`@`) completions are only triggered in math by default, and never in the arguments of `\label`, `\ref`- and `\cite`-like commands. Configurable with `context.onlyIn` / `context.notIn`, which replace `context.skipInComments` etc.
+- `$` is closed by VS Code's own auto-closing pairs, so that a single backspace deletes an empty `$|$`.
+
+### Fixed
+
+- Characters typed right after `$` no longer end up behind the closing `$`.
+
 ## [0.1.1] - 2026-12-23
 
 ### Added
