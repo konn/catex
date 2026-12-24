@@ -31,6 +31,7 @@ import {
 } from "./definitions";
 import EscapedString from "./escaped_string";
 import { parseJSON } from "./utils";
+import { invokeRefPicker, isRefCommand } from "./ref_picker";
 
 export default class CaTeXInputMethod implements InputMethodConf {
   public name: string;
@@ -123,13 +124,18 @@ export default class CaTeXInputMethod implements InputMethodConf {
         if (!item) {
           return;
         }
+        quickPick.hide();
+        quickPick.dispose();
         if (isRegisterer(item)) {
           item.registerCompletion(im, editor, selection);
+        } else if (
+          this.kind === CommandType.Section &&
+          isRefCommand(item.label)
+        ) {
+          void invokeRefPicker(editor, item.label);
         } else {
           editor.insertSnippet(item.toSnippet(selection));
         }
-        quickPick.hide();
-        quickPick.dispose();
       });
       quickPick.show();
     }

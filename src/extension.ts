@@ -3,6 +3,8 @@
 // The module 'vscode' contains the VS Code extensibility API
 // Import the module and reference it with the alias vscode in your code below
 import {
+  commands,
+  languages,
   WorkspaceConfiguration,
   workspace,
   extensions,
@@ -19,11 +21,25 @@ import CaTeXInputMethod from "./catex_input_method";
 import { LaTeXExpander } from "./latex_expander";
 import { DollarAutoCloser } from "./auto_close_dollar";
 import {
+  applyAutoLabelFromCompletion,
+  AutoLabelCommandArgs,
+  invokeRefPicker,
+  RefCompletionProvider
+} from "./ref_picker";
+import {
   parseJSON,
   uniquifyRightBiased,
   isString,
   canonicalisePath
 } from "./utils";
+
+export const LATEX_LANGUAGES = [
+  "latex",
+  "tex",
+  "plaintex",
+  "doctex",
+  "latex-expl3"
+];
 
 export class CaTeXException implements Error {
   constructor(public name: string, public message: string) {}
@@ -55,7 +71,7 @@ export async function activate(context: ExtensionContext) {
     const defaultDicPath =
       dict === "greek" ? `$GIM/defaults/greeks.json` : `defaults/${dict}s.json`;
     const rawDic: InputMethodConf = conf.get(`${DICT_NAME}`, {
-      languages: ["latex"],
+      languages: LATEX_LANGUAGES,
       name: `CaTeX ${dict.charAt(0).toUpperCase()}${dict.slice(1)} Completion`,
       commandName: `catex.${dict}`,
       triggers: [prefix],
@@ -121,7 +137,7 @@ export async function activate(context: ExtensionContext) {
     const imConf: InputMethodConf = {
       name: `CaTeX ${name} Completer`,
       commandName: `catex.${dict}`,
-      languages: ["latex"],
+      languages: LATEX_LANGUAGES,
       triggers: [],
       dictionary: dic,
       renderMode: LaTeXExpander
@@ -134,7 +150,26 @@ export async function activate(context: ExtensionContext) {
   register_completer("maketitle", CommandType.Maketitle);
   register_completer("large", CommandType.Large);
 
-  context.subscriptions.push(new DollarAutoCloser());
+  context.subscriptions.push(
+    new DollarAutoCloser(),
+    commands.registerTextEditorCommand(
+      "extension.catex.ref",
+      (editor, _edit, commandName?: string) => {
+        void invokeRefPicker(editor, commandName);
+      }
+    ),
+    commands.registerCommand(
+      "extension.catex.applyAutoLabel",
+      (args: AutoLabelCommandArgs) => {
+        void applyAutoLabelFromCompletion(args);
+      }
+    ),
+    languages.registerCompletionItemProvider(
+      LATEX_LANGUAGES,
+      new RefCompletionProvider(),
+      "{"
+    )
+  );
 }
 
 // this method is called when your extension is deactivated

@@ -38,7 +38,13 @@ export class DollarAutoCloser implements Disposable {
       return;
     }
     const lang = event.document.languageId;
-    if (lang !== "latex" && lang !== "tex" && lang !== "plaintex") {
+    if (
+      lang !== "latex" &&
+      lang !== "tex" &&
+      lang !== "plaintex" &&
+      lang !== "doctex" &&
+      lang !== "latex-expl3"
+    ) {
       return;
     }
 

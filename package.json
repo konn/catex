@@ -2,7 +2,7 @@
   "name": "catex",
   "displayName": "CaTeX",
   "description": "YaTeX-like completions for LaTeX, based on Generic Input Method extension",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "mr-konn",
   "engines": {
     "vscode": "^1.85.0"
@@ -24,7 +24,11 @@
     "Other"
   ],
   "activationEvents": [
-    "onLanguage:latex"
+    "onLanguage:latex",
+    "onLanguage:tex",
+    "onLanguage:plaintex",
+    "onLanguage:doctex",
+    "onLanguage:latex-expl3"
   ],
   "main": "./out/extension",
   "contributes": {
@@ -63,6 +67,11 @@
         "command": "extension.complete.catex.font",
         "category": "CaTeX",
         "title": "LaTeX Complete math fonts"
+      },
+      {
+        "command": "extension.catex.ref",
+        "category": "CaTeX",
+        "title": "LaTeX \\ref completion with auto-labeling"
       }
     ],
     "configuration": [
@@ -75,6 +84,157 @@
             "default": true,
             "description": "Automatically insert a matching closing `$` when typing `$` in LaTeX (supports upgrading `$|$` to `$$|$$` and skipping over closing `$`)."
           },
+          "catex.ref.targets": {
+            "title": "Referenceable Targets",
+            "type": "object",
+            "description": "LaTeX constructs (sections, captions, environments, items) scanned as candidates for \\ref completion and automatic \\label insertion.",
+            "default": {
+              "sections": [
+                "part",
+                "chapter",
+                "section",
+                "subsection",
+                "subsubsection",
+                "paragraph",
+                "subparagraph"
+              ],
+              "captions": [
+                "caption"
+              ],
+              "environments": [
+                "equation",
+                "align",
+                "gather",
+                "multline",
+                "eqnarray",
+                "flalign",
+                "figure",
+                "table",
+                "theorem",
+                "lemma",
+                "proposition",
+                "corollary",
+                "definition",
+                "remark",
+                "example"
+              ],
+              "items": true,
+              "detectNewtheorem": true
+            },
+            "properties": {
+              "sections": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Section-like command names eligible for auto-labeling"
+              },
+              "captions": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Caption-like command names eligible for auto-labeling"
+              },
+              "environments": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Environment names eligible for auto-labeling"
+              },
+              "items": {
+                "type": "boolean",
+                "default": true,
+                "description": "Include \\item entries inside enumerate environments"
+              },
+              "detectNewtheorem": {
+                "type": "boolean",
+                "default": true,
+                "description": "Automatically include environments declared via \\newtheorem{name}"
+              }
+            }
+          },
+          "catex.ref.commands": {
+            "title": "Ref-like Commands and Allowed Target Kinds",
+            "type": "object",
+            "description": "Maps ref-like LaTeX command names (e.g. ref, eqref, cref) to allowed target kinds ('section', 'caption', 'environment', 'item') or qualified targets ('environment:equation', 'caption:figure', 'caption:table', 'section:chapter').",
+            "default": {
+              "ref": ["section", "caption", "environment", "item"],
+              "eqref": [
+                "environment:equation",
+                "environment:align",
+                "environment:gather",
+                "environment:multline",
+                "environment:eqnarray",
+                "environment:flalign"
+              ],
+              "pageref": ["section", "caption", "environment", "item"],
+              "cref": ["section", "caption", "environment", "item"],
+              "Cref": ["section", "caption", "environment", "item"],
+              "autoref": ["section", "caption", "environment", "item"],
+              "nameref": ["section", "caption", "environment"],
+              "figref": ["caption:figure", "environment:figure"],
+              "tabref": ["caption:table", "environment:table"]
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          },
+          "catex.ref.labelPlacement": {
+            "title": "Auto-inserted \\label Placement",
+            "type": "object",
+            "description": "Controls where \\label{...} is inserted for unlabeled sections, captions, and environments.",
+            "default": {
+              "section": "inside",
+              "caption": "inside",
+              "environment": "afterBegin"
+            },
+            "properties": {
+              "section": {
+                "type": "string",
+                "enum": ["inside", "after"],
+                "default": "inside",
+                "description": "'inside': \\section{Title\\label{...}}, 'after': \\section{Title}\\label{...}"
+              },
+              "caption": {
+                "type": "string",
+                "enum": ["inside", "after"],
+                "default": "inside",
+                "description": "'inside': \\caption{Text\\label{...}}, 'after': \\caption{Text}\\label{...}"
+              },
+              "environment": {
+                "type": "string",
+                "enum": ["afterBegin", "nextLine"],
+                "default": "afterBegin",
+                "description": "'afterBegin': \\begin{env}\\label{...}, 'nextLine': \\begin{env}\\n  \\label{...}"
+              }
+            }
+          },
+          "catex.ref.prefixes": {
+            "title": "Default Label Prefixes",
+            "type": "object",
+            "description": "Suggested label prefixes shown in the prompt when auto-labeling an unlabeled target.",
+            "default": {
+              "section": "sec:",
+              "caption": "fig:",
+              "tableCaption": "tab:",
+              "equation": "eq:",
+              "item": "item:",
+              "environment": ""
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "catex.ref.scanWorkspace": {
+            "title": "Scan Workspace for Labels & Targets",
+            "type": "boolean",
+            "default": true,
+            "description": "Scan all .tex files in the workspace (in addition to the active file) when collecting \\ref candidates."
+          },
+          "catex.ref.inlineCompletionMode": {
+            "title": "Inline \\ref{ Completion Mode",
+            "type": "string",
+            "enum": ["unlabeledOnly", "all", "off"],
+            "default": "unlabeledOnly",
+            "description": "Controls inline completion inside \\ref{, \\Cref{, \\eqref{, etc. 'unlabeledOnly' (default) adds only unlabeled auto-label candidates alongside TexLab / LaTeX Workshop's existing labels without duplicates; 'all' also includes existing labels; 'off' disables inline completion."
+          },
           "catex.image-completion": {
             "title": "Image Completion Settings",
             "type": "object",
@@ -82,7 +242,11 @@
             "default": {
               "name": "CaTeX Image Completion",
               "languages": [
-                "latex"
+                "latex",
+                "tex",
+                "plaintex",
+                "doctex",
+                "latex-expl3"
               ],
               "triggers": [
                 ";"
@@ -210,7 +374,11 @@
             "default": {
               "name": "CaTeX Greek Completion",
               "languages": [
-                "latex"
+                "latex",
+                "tex",
+                "plaintex",
+                "doctex",
+                "latex-expl3"
               ],
               "triggers": [
                 ":"
@@ -233,7 +401,11 @@
             "default": {
               "name": "CaTeX Font Completion",
               "languages": [
-                "latex"
+                "latex",
+                "tex",
+                "plaintex",
+                "doctex",
+                "latex-expl3"
               ],
               "triggers": [
                 "@"
